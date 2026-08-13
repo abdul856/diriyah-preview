@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diriyah Company — Communications Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F0EBDF;              /* بيج نجدي فاتح */
+    --bg-2:#E8DFCE;            /* بيج أغمق قليلاً */
+    --panel:#FFFFFF;
+    --panel-2:#F7F1E4;
+    --line:#D8CDB8;
+    --text:#2D1E0F;            /* بني داكن جداً للنصوص */
+    --text-2:#4A3524;
+    --muted:#8B7355;
+    --clay:#B4694B;            /* الطيني - اللون الرئيسي المميز */
+    --clay-dark:#8B4B32;
+    --clay-light:#D89975;
+    --burnt:#A55A3C;           /* البرتقالي المحروق */
+    --deep:#692D1E;            /* البني الغامق للعناوين */
+    --pos:#7A8B5C;             /* أخضر زيتوني هادئ */
+    --warn:#C89A5A;
+    --neg:#9E4A3E;
+    --radius:16px;
+    --shadow:0 2px 12px rgba(105, 45, 30, 0.08);
+    --shadow-lg:0 4px 20px rgba(105, 45, 30, 0.15);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Readex Pro",-apple-system,"Segoe UI",Tahoma,sans-serif;
+    overflow:hidden;
+    display:flex;flex-direction:column;
+    position:relative;
+  }
+  /* تدرجات ترابية دافئة زي هوية الدرعية */
+  body::before{
+    content:"";
+    position:fixed;
+    top:-20%;right:-15%;
+    width:60%;height:60%;
+    background:radial-gradient(circle, rgba(180, 105, 75, 0.15) 0%, transparent 70%);
+    pointer-events:none;
+    z-index:0;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    bottom:-25%;left:-15%;
+    width:55%;height:55%;
+    background:radial-gradient(circle, rgba(165, 90, 60, 0.1) 0%, transparent 70%);
+    pointer-events:none;
+    z-index:0;
+  }
+  header, .stage{position:relative;z-index:1}
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:22px 40px 14px;
+    flex-shrink:0;
+  }
+  .brand{display:flex;align-items:center;gap:16px}
+  .brand-mark{
+    height:64px;padding:8px 18px;
+    background:var(--deep);
+    border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:var(--shadow);
+  }
+  .brand-mark .logo-text{
+    color:var(--clay-light);
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:22px;font-weight:700;letter-spacing:2px;
+    line-height:1;
+  }
+  .brand-mark .logo-sub{
+    color:rgba(216,153,117,0.7);
+    font-size:9px;letter-spacing:3px;
+    display:block;margin-top:3px;text-align:center;
+  }
+  .brand h1{font-size:22px;font-weight:700;letter-spacing:.2px;color:var(--deep)}
+  .brand small{
+    display:block;color:var(--clay);font-weight:500;font-size:12px;margin-top:4px;
+    letter-spacing:.5px;font-family:"Helvetica Neue","Segoe UI",sans-serif;
+    direction:ltr;text-align:right;
+  }
+  .brand small b{color:#F05D2A;font-weight:800}
+  .clockbox{text-align:right}
+  #clock{font-size:30px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.2;color:var(--deep)}
+  #dateline{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.4}
+  .live{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:8px 18px;font-size:14px;color:var(--muted);
+    box-shadow:var(--shadow);
+  }
+  .live-dot{width:9px;height:9px;border-radius:50%;background:var(--clay);animation:blink 2s infinite}
+  #fsBtn{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:8px 18px;font-size:14px;color:var(--muted);
+    cursor:pointer;font-family:inherit;transition:color .2s,border-color .2s;
+    box-shadow:var(--shadow);
+  }
+  #fsBtn:hover{color:var(--clay);border-color:var(--clay)}
+  body.is-fullscreen #fsBtn{opacity:0;pointer-events:none;transition:opacity .4s}
+  body.is-fullscreen:hover #fsBtn{opacity:.6;pointer-events:auto}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+  .stage{flex:1;position:relative;padding:6px 40px 12px;min-height:0}
+  .scene{
+    position:absolute;inset:6px 40px 12px;
+    display:grid;gap:16px;
+  }
+
+  .card{
+    background:rgba(255,255,255,0.9);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px 22px;
+    display:flex;flex-direction:column;
+    min-height:0;
+    box-shadow:var(--shadow);
+  }
+  .card .label{color:var(--muted);font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .kpi{font-size:42px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;margin-top:8px;color:var(--deep)}
+  .delta{font-size:14px;margin-top:4px;display:flex;align-items:center;gap:6px;font-weight:600}
+  .up{color:var(--pos)} .down{color:var(--neg)}
+
+  .kpi-card{position:relative;overflow:hidden}
+  .kpi-card::before{
+    content:"";
+    position:absolute;
+    top:0;right:0;
+    width:60px;height:60px;
+    background:linear-gradient(135deg, var(--clay-light) 0%, transparent 70%);
+    border-radius:0 var(--radius) 0 100%;
+    opacity:0.5;
+  }
+
+  #scene1{grid-template-columns:repeat(4,1fr);grid-template-rows:auto 1.15fr 1fr}
+
+  .cities-card{grid-column:1;grid-row:2;overflow:hidden;display:flex;flex-direction:column}
+  .cities-list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .city-row{display:flex;align-items:center;gap:10px;animation:kwIn .5s ease both}
+  .city-name{font-size:14px;color:var(--text);font-weight:600;min-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .city-bar{flex:1;height:9px;background:var(--bg-2);border-radius:999px;overflow:hidden}
+  .city-bar i{display:block;height:100%;border-radius:999px;width:0;transition:width 1s ease}
+  .city-count{font-size:13px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;min-width:25px;text-align:end}
+  .eng-mini{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+  .eng-mini-label{font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .eng-mini svg{width:100%;height:70px;display:block}
+
+  .hashtags-card{grid-column:2;grid-row:2;overflow:hidden}
+  .hashtags-list{margin-top:14px;flex:1;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  .ht-row{display:flex;align-items:center;gap:12px;animation:kwIn .5s ease both}
+  .ht-name{font-size:13px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+  .ht-bar{flex:1;height:10px;background:var(--bg-2);border-radius:999px;overflow:hidden}
+  .ht-bar i{display:block;height:100%;border-radius:999px;width:0;transition:width 1s ease}
+  .ht-count{font-size:14px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;min-width:30px;text-align:end}
+
+  .registrations-card{
+    grid-column:3;grid-row:2;overflow:hidden;
+    display:flex;flex-direction:column;
+    background:linear-gradient(135deg, rgba(216,153,117,0.35) 0%, rgba(255,255,255,0.9) 60%);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-color:var(--clay);
+    box-shadow:var(--shadow-lg);
+  }
+  .reg-big{
+    font-size:52px;font-weight:800;line-height:1;
+    color:var(--deep);
+    margin-top:14px;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-2px;
+    animation:kwIn .8s ease both;
+  }
+  .reg-sub{color:var(--text-2);font-size:13px;font-weight:600;margin-top:6px}
+  .reg-chart{width:100%;height:60px;margin-top:auto;display:block}
+
+  .sentiment-card{grid-column:4;grid-row:2;align-items:stretch}
+  .sentiment-card .gauge-wrap{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    margin-top:8px;
+  }
+  .gauge{position:relative;width:min(150px,68%);aspect-ratio:1}
+  .gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .gauge circle{fill:none;stroke-width:12;stroke-linecap:round}
+  .gauge .track{stroke:var(--bg-2)}
+  .gauge .val{stroke:var(--pos);transition:stroke-dashoffset 1.2s ease}
+  .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge-center b{font-size:32px;font-weight:800;color:var(--deep)}
+  .gauge-center span{color:var(--muted);font-size:13px;font-weight:600}
+  .senti-legend{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+  .senti-legend div{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%}
+
+  .feed-card{grid-column:1 / 3;grid-row:3;overflow:hidden}
+  .feed-list{margin-top:12px;display:flex;flex-direction:column;flex:1;overflow:hidden}
+  .feed-item{
+    padding:11px 0;border-bottom:1px solid var(--line);
+    display:flex;flex-direction:column;gap:4px;
+    animation:feedIn .8s ease;
+  }
+  .feed-item:last-child{border-bottom:none}
+  .feed-item .fi-text{font-size:14px;line-height:1.7;color:var(--text)}
+  .feed-item .fi-meta{font-size:12px;color:var(--muted);display:flex;gap:12px;align-items:center;margin-top:2px}
+  .feed-item .fi-source{color:var(--clay);font-weight:700}
+  .feed-item .fi-dot{color:var(--muted);margin:0 4px;font-weight:400}
+  @keyframes feedIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  @keyframes kwIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+
+  .toppost{grid-column:3;grid-row:3;overflow:hidden}
+  .src-chip{background:rgba(216,153,117,0.3);border:1px solid var(--clay);border-radius:999px;padding:3px 12px;font-size:12px;color:var(--clay-dark);font-weight:700}
+  .toppost .post-body{font-size:14px;line-height:1.8;margin-top:12px;flex:1;overflow:hidden;color:var(--text-2);
+    display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}
+  .post-meta{display:flex;gap:16px;color:var(--muted);font-size:12px;margin-top:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line);font-weight:600}
+  .post-meta b{color:var(--clay);font-weight:800}
+
+  .platforms-card{grid-column:4;grid-row:3;overflow:hidden}
+  .platform-row{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .platform-row .pname{width:80px;font-size:13px;font-weight:600;color:var(--text)}
+  .bar{flex:1;height:10px;background:var(--bg-2);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px;width:0;transition:width 1.2s ease}
+  .platform-row .pval{width:50px;text-align:left;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;font-weight:700}
+
+  @media (prefers-reduced-motion:reduce){
+    .live-dot{animation:none}
+  }
+
+  /* النصوص العربية في المنشن تبقى RTL */
+  .feed-item .fi-text:lang(ar), .fi-text{
+    direction:rtl;text-align:right;
+    font-family:"Readex Pro","Segoe UI",Tahoma,sans-serif;
+  }
+  .toppost .post-body{direction:rtl;text-align:right;font-family:"Readex Pro",sans-serif}
+  .ht-name{direction:rtl;text-align:right}
+  .city-name{direction:rtl;text-align:right}
+  /* بقية الشاشة LTR طبيعي */
+  body{direction:ltr;text-align:left}
+  .card .label{text-align:left}
+  /* KPIs محاذاة إنجليزية */
+  .kpi{text-align:left}
+  .delta{justify-content:flex-start}
+  /* Cities/Hashtags: صف مقلوب لأن الاسم على اليسار الحين */
+  .city-row, .ht-row{flex-direction:row}
+  /* Reg card محاذاة يسار */
+  .reg-big, .reg-sub{text-align:left}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">
+      <div>
+        <div class="logo-text">DIRIYAH</div>
+        <div class="logo-sub">COMPANY</div>
+      </div>
+    </div>
+    <div>
+      <h1>Diriyah Company</h1>
+      <small>Powered by <b>tact</b> Digital Marketing</small>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="live"><span class="live-dot"></span> Live — Last updated <span id="lastupd">5 minutes ago</span></div>
+    <button id="fsBtn" title="Fullscreen">⛶ Fullscreen</button>
+  </div>
+  <div class="clockbox">
+    <div id="clock">--:--</div>
+    <div id="dateline"></div>
+  </div>
+</header>
+
+<div class="stage">
+  <section class="scene" id="scene1">
+    <div class="card kpi-card">
+      <div class="label">Total Mentions</div>
+      <div class="kpi" id="kMentions">3,842</div>
+      <div class="delta up">▲ Last 30 days</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="label">Estimated Reach</div>
+      <div class="kpi" id="kReach">6.8M</div>
+      <div class="delta up">▲ Last 30 days</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="label">Engagement</div>
+      <div class="kpi" id="kEng">282K</div>
+      <div class="delta up">▲ Last 30 days</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="label">Impressions</div>
+      <div class="kpi" id="kViews">4.6M</div>
+      <div class="delta up">▲ Last 30 days</div>
+    </div>
+
+    <div class="card cities-card">
+      <div class="label">📍 Top Cities</div>
+      <div class="cities-list" id="citiesList"></div>
+      <div class="eng-mini">
+        <div class="eng-mini-label">📈 Daily Mentions — Last 30 days</div>
+        <svg id="engSvg" viewBox="0 0 600 100" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+
+    <div class="card hashtags-card">
+      <div class="label"># Trending Hashtags</div>
+      <div class="hashtags-list" id="hashtagsList"></div>
+    </div>
+
+    <div class="card registrations-card">
+      <div class="label">🏛️ Diriyah Visitors This Month</div>
+      <div class="reg-big" id="regBig">184,296</div>
+      <div class="reg-sub">visitors in the last 30 days</div>
+      <svg class="reg-chart" id="regChart" viewBox="0 0 400 80" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card sentiment-card">
+      <div class="label">Overall Sentiment</div>
+      <div class="gauge-wrap">
+        <div class="gauge">
+          <svg viewBox="0 0 120 120">
+            <circle class="track" cx="60" cy="60" r="50"/>
+            <circle class="val" id="gaugeVal" cx="60" cy="60" r="50"/>
+          </svg>
+          <div class="gauge-center"><b id="gaugeNum">78٪</b><span>Positive</span></div>
+        </div>
+        <div class="senti-legend">
+          <div><span class="dot" style="background:var(--pos)"></span> Positive 78%</div>
+          <div><span class="dot" style="background:var(--warn)"></span> Neutral 18%</div>
+          <div><span class="dot" style="background:var(--neg)"></span> Negative 4%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card feed-card">
+      <div class="label"><span class="live-dot"></span> Latest Mentions</div>
+      <div class="feed-list" id="feedList"></div>
+    </div>
+
+    <div class="card toppost">
+      <div class="label">Top Post <span class="src-chip">Instagram</span></div>
+      <div class="post-body" id="topPostBody">"جربنا العشاء في Bujairi Terrace واستمتعنا بإطلالة خلابة على حي الطريف التاريخي 🌙 تجربة استثنائية تجمع بين أصالة المكان وفخامة الخدمة. الدرعية فعلاً تستحق الزيارة! #زوروا_الدرعية #بجيري_تيراس"</div>
+      <div class="post-meta">
+        <span>Engagement <b>18,432</b></span>
+        <span>Reach <b>487K</b></span>
+        <span>@VisitDiriyah</span>
+      </div>
+    </div>
+
+    <div class="card platforms-card">
+      <div class="label">Platform Distribution</div>
+      <div id="platformRows"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = {
+  cities: [
+    { name: "الرياض", count: 1428 },
+    { name: "جدة", count: 687 },
+    { name: "الدمام", count: 342 },
+    { name: "مكة", count: 218 },
+    { name: "دبي", count: 156 }
+  ],
+  hashtags: [
+    { tag: "#زوروا_الدرعية", count: 512 },
+    { tag: "#الدرعية_التاريخية", count: 387 },
+    { tag: "#بجيري_تيراس", count: 264 },
+    { tag: "#DiriyahSeason", count: 189 },
+    { tag: "#Waldorf_Diriyah", count: 143 }
+  ],
+  platforms: [
+    { name: "X (Twitter)", val: 1548, color: "var(--clay-dark)" },
+    { name: "Instagram", val: 892, color: "var(--clay)" },
+    { name: "LinkedIn", val: 543, color: "var(--burnt)" },
+    { name: "News & Press", val: 486, color: "var(--clay-light)" },
+    { name: "TikTok", val: 267, color: "var(--muted)" },
+    { name: "YouTube", val: 106, color: "var(--warn)" }
+  ],
+  feedItems: [
+    { text: "شركة الدرعية تعلن عن توقيع عقد إنشاء بقيمة 747 مليون ريال لتوسعة موقع الدرعية التاريخي", platform: "News", author: "Al Riyadh" },
+    { text: "أمسية رمضانية استثنائية في Waldorf Astoria Diriyah 🌙 أجواء تجمع بين الأصالة والفخامة", platform: "Instagram", author: "@WaldorfDiriyah" },
+    { text: "زيارة تاريخية لرئيس الشركة إلى موقع الدرعية للاطلاع على تقدم أعمال التطوير", platform: "LinkedIn", author: "@DiriyahCo" },
+    { text: "أفضل تجربة عشت! Bujairi Terrace مكان يستحق الزيارة، الطعام والإطلالة والخدمة كلها ممتازة 👌", platform: "X", author: "@saudi_traveler" },
+    { text: "قصة مسجد الدرعية: شبكة نسيج الحياة اليومية للأهالي عبر التاريخ 🕌 #الدرعية_التاريخية", platform: "TikTok", author: "@VisitDiriyah" },
+    { text: "افتتاح فرع جديد لمطعم OULU في Bujairi Terrace — تجربة يابانية فاخرة بلمسة سعودية", platform: "Instagram", author: "@BujairiTerrace" }
+  ]
+};
+
+function renderCities(){
+  const wrap = document.getElementById("citiesList");
+  const max = Math.max(...DATA.cities.map(c => c.count));
+  const colors = ["var(--clay-dark)", "var(--clay)", "var(--burnt)", "var(--clay-light)", "var(--muted)"];
+  DATA.cities.forEach((c, i) => {
+    const row = document.createElement("div");
+    row.className = "city-row";
+    row.style.animationDelay = (i * 80) + "ms";
+    row.innerHTML = `
+      <div class="city-name">${c.name}</div>
+      <div class="city-bar"><i style="background:${colors[i]}"></i></div>
+      <div class="city-count">${c.count}</div>
+    `;
+    wrap.appendChild(row);
+    requestAnimationFrame(() => {
+      row.querySelector("i").style.width = ((c.count / max) * 100) + "%";
+    });
+  });
+}
+
+function renderHashtags(){
+  const wrap = document.getElementById("hashtagsList");
+  const max = Math.max(...DATA.hashtags.map(h => h.count));
+  const colors = ["var(--clay-dark)", "var(--clay)", "var(--burnt)", "var(--clay-light)", "var(--muted)"];
+  DATA.hashtags.forEach((h, i) => {
+    const row = document.createElement("div");
+    row.className = "ht-row";
+    row.style.animationDelay = (i * 100) + "ms";
+    row.innerHTML = `
+      <div class="ht-name" title="${h.tag}">${h.tag}</div>
+      <div class="ht-bar"><i style="background:${colors[i]}"></i></div>
+      <div class="ht-count">${h.count}</div>
+    `;
+    wrap.appendChild(row);
+    requestAnimationFrame(() => {
+      row.querySelector("i").style.width = ((h.count / max) * 100) + "%";
+    });
+  });
+}
+
+function renderPlatforms(){
+  const wrap = document.getElementById("platformRows");
+  const max = Math.max(...DATA.platforms.map(p => p.val));
+  DATA.platforms.forEach((p, i) => {
+    const row = document.createElement("div");
+    row.className = "platform-row";
+    row.innerHTML = `
+      <div class="pname">${p.name}</div>
+      <div class="bar"><i style="background:${p.color}"></i></div>
+      <div class="pval">${p.val.toLocaleString("en-US")}</div>
+    `;
+    wrap.appendChild(row);
+    requestAnimationFrame(() => {
+      row.querySelector("i").style.width = ((p.val / max) * 100) + "%";
+    });
+  });
+}
+
+function renderFeed(){
+  const list = document.getElementById("feedList");
+  const items = window._feedItems || DATA.feedItems;
+  const shown = items.slice(0, 5);
+  list.innerHTML = shown.map(it => `
+    <div class="feed-item">
+      <div class="fi-text">${it.text}</div>
+      <div class="fi-meta"><span class="fi-source">${it.platform} <span class="fi-dot">·</span> ${it.author}</span></div>
+    </div>
+  `).join("");
+}
+function rotateFeed(){
+  if(!window._feedItems) window._feedItems = [...DATA.feedItems];
+  window._feedItems.push(window._feedItems.shift());
+  renderFeed();
+}
+setInterval(rotateFeed, 12000);
+
+function drawGauge(){
+  const c = document.getElementById("gaugeVal");
+  const L = 2 * Math.PI * 50;
+  c.style.strokeDasharray = L;
+  requestAnimationFrame(() => { c.style.strokeDashoffset = L * (1 - 78/100); });
+}
+
+function drawEngagementTrend(){
+  const svg = document.getElementById("engSvg");
+  const values = [78, 92, 85, 108, 124, 118, 145, 162, 138, 176, 189, 168, 198, 184, 224, 212, 246, 231, 268, 289, 265, 312, 298, 334, 358, 342, 378, 365, 402, 421];
+  const W = 600, H = 100, pad = 6;
+  const max = Math.max(...values) * 1.15;
+  const step = (W - pad*2) / (values.length - 1);
+  const pts = values.map((v, i) => [pad + i*step, H - pad - (v/max)*(H - pad*2)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  const area = line + ` L${pts[pts.length-1][0].toFixed(1)},${H} L${pts[0][0].toFixed(1)},${H} Z`;
+  svg.innerHTML = `
+    <defs><linearGradient id="engFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B4694B" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#B4694B" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#engFill)"/>
+    <path d="${line}" fill="none" stroke="#8B4B32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  `;
+}
+
+function drawRegistrationsTrend(){
+  const svg = document.getElementById("regChart");
+  const total = 184296;
+  const points = 14;
+  const series = [];
+  for(let i = 0; i < points; i++){
+    const progress = i / (points - 1);
+    const smooth = 0.5 - 0.5 * Math.cos(progress * Math.PI);
+    const jitter = (Math.sin(i * 1.3) + Math.cos(i * 2.1)) * 0.02;
+    series.push(total * (smooth + jitter));
+  }
+  series[series.length - 1] = total;
+
+  const W = 400, H = 80, pad = 6;
+  const max = Math.max(...series) * 1.05;
+  const step = (W - pad*2) / (series.length - 1);
+  const pts = series.map((v, i) => [pad + i*step, H - pad - (v/max)*(H - pad*2)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  const area = line + ` L${pts[pts.length-1][0].toFixed(1)},${H} L${pts[0][0].toFixed(1)},${H} Z`;
+  const last = pts[pts.length - 1];
+  svg.innerHTML = `
+    <defs><linearGradient id="regFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B4694B" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#B4694B" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#regFill)"/>
+    <path d="${line}" fill="none" stroke="#8B4B32" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="#B4694B">
+      <animate attributeName="r" values="3;5;3" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+  `;
+}
+
+(function(){
+  const btn = document.getElementById("fsBtn");
+  function goFull(){
+    const el = document.documentElement;
+    (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el);
+  }
+  function exitFull(){
+    (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+  }
+  btn.addEventListener("click", ()=>{
+    if(document.fullscreenElement || document.webkitFullscreenElement) exitFull();
+    else goFull();
+  });
+  function syncState(){
+    const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    document.body.classList.toggle("is-fullscreen", on);
+    btn.textContent = on ? "⛶ Exit" : "⛶ Fullscreen";
+  }
+  document.addEventListener("fullscreenchange", syncState);
+  document.addEventListener("webkitfullscreenchange", syncState);
+})();
+
+function tick(){
+  const n = new Date();
+  document.getElementById("clock").textContent =
+    n.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
+  document.getElementById("dateline").textContent =
+    n.toLocaleDateString("en-US",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+tick(); setInterval(tick, 10000);
+
+renderCities();
+renderHashtags();
+renderPlatforms();
+renderFeed();
+drawGauge();
+drawEngagementTrend();
+drawRegistrationsTrend();
+</script>
+</body>
+</html>
